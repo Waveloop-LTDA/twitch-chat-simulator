@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Twitch - Simulador</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0e0e10;
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #18181b;
+            padding: 15px 20px;
+            border-bottom: 1px solid #2d2d35;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #efeff1;
+        }
+
+        .header .live-indicator {
+            width: 8px;
+            height: 8px;
+            background: #e91916;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-container::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #2d2d35;
+            border-radius: 4px;
+        }
+
+        .message {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 4px 0;
+            animation: slideIn 0.3s ease-out;
+            word-wrap: break-word;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            object-fit: cover;
+            border: 1px solid #2d2d35;
+        }
+
+        .message-content {
+            flex: 1;
+            line-height: 1.4;
+        }
+
+        .username {
+            font-weight: 600;
+            margin-right: 8px;
+            cursor: pointer;
+        }
+
+        .username:hover {
+            text-decoration: underline;
+        }
+
+        .message-text {
+            color: #efeff1;
+            display: inline;
+        }
+
+        .badge {
+            display: inline-block;
+            margin-right: 4px;
+            font-size: 14px;
+        }
+
+        .controls {
+            background: #18181b;
+            padding: 15px 20px;
+            border-top: 1px solid #2d2d35;
+        }
+
+        .controls-content {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .controls label {
+            font-size: 14px;
+            color: #adadb8;
+        }
+
+        .controls input[type="range"] {
+            flex: 1;
+            max-width: 200px;
+        }
+
+        .controls button {
+            background: #9147ff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .controls button:hover {
+            background: #772ce8;
+        }
+
+        .controls button.pause {
+            background: #e91916;
+        }
+
+        .controls button.pause:hover {
+            background: #c41613;
+        }
+
+        .custom-messages {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #2d2d35;
+        }
+
+        .custom-messages textarea {
+            width: 100%;
+            background: #0e0e10;
+            border: 1px solid #2d2d35;
+            color: #efeff1;
+            padding: 8px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .custom-messages button {
+            margin-top: 8px;
+            background: #239b56;
+        }
+
+        .custom-messages button:hover {
+            background: #1e8449;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="live-indicator"></div>
+        <h1>Chat ao Vivo</h1>
+    </div>
+
+    <div class="chat-container" id="chatContainer"></div>
+
+    <div class="controls">
+        <div class="controls-content">
+            <label>Velocidade:</label>
+            <input type="range" id="speedSlider" min="500" max="5000" value="0.500" step="100">
+            <span id="speedValue">5.0s</span>
+            <button id="toggleBtn">Pausar</button>
+        </div>
+        <div class="custom-messages">
+            <label>Mensagens Personalizadas (uma por linha):</label>
+            <textarea id="customMessages" placeholder="Digite suas mensagens personalizadas aqui, uma por linha..."></textarea>
+            <button id="saveCustomBtn">Salvar Mensagens</button>
+        </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const toggleBtn = document.getElementById('toggleBtn');
+        const customMessagesTextarea = document.getElementById('customMessages');
+        const saveCustomBtn = document.getElementById('saveCustomBtn');
+
+        let isPaused = false;
+        let messageInterval = null;
+        let customMessagesList = [];
+
+        const emojis = ['😀', '😂', '😍', '🤔', '🔥', '💯', '👏', '🎉', '🚀', '💪', '❤️', '👍', '😎', '🤣', '😱', '😴', '🤯', '🥳', '😤', '🙌'];
+
+        const memes = [
+            'POGGERS',
+            'KEKW',
+            'LULW',
+            'OMEGALUL',
+            'PEPEGA',
+            'MONKAS',
+            'POG',
+            'EZ',
+            'GG',
+            'WP',
+            'NOOB',
+            'PRO',
+            'OP',
+            'NICE',
+            'BRUH'
+        ];
+
+        const saudacoes = [
+            'Oi pessoal!',
+            'E aí galera!',
+            'Fala aí!',
+            'Boa noite!',
+            'Boa tarde!',
+            'Bom dia!',
+            'Salve!',
+            'Eae!',
+            'Opa!',
+            'Fala aí chat!'
+        ];
+
+        const perguntasTecnologia = [
+            'Qual linguagem você recomenda para iniciantes?',
+            'React ou Vue? Qual é melhor?',
+            'Como começar na área de programação?',
+            'Vale a pena aprender Python em 2024?',
+            'Qual framework você prefere para backend?',
+            'Como você estuda programação?',
+            'Qual a melhor forma de conseguir o primeiro emprego?',
+            'Node.js ou Python para APIs?',
+            'TypeScript é essencial hoje em dia?',
+            'Como você organiza seus projetos?',
+            'Qual editor de código você usa?',
+            'Docker é necessário para iniciantes?',
+            'Como você aprendeu a programar?',
+            'Qual área da programação tem mais oportunidades?',
+            'Frontend ou Backend? Qual escolher?',
+            'Como fazer deploy de uma aplicação?',
+            'Git é difícil de aprender?',
+            'Qual banco de dados você recomenda?',
+            'Como estudar algoritmos?',
+            'Vale a pena fazer faculdade de TI?'
+        ];
+
+        const comentariosTecnologia = [
+            'Muito interessante essa discussão!',
+            'Estou aprendendo muito aqui',
+            'Concordo totalmente!',
+            'Nunca tinha pensado nisso',
+            'Isso é muito útil, obrigado!',
+            'Vou pesquisar mais sobre isso',
+            'Excelente explicação!',
+            'Isso resolveu minha dúvida',
+            'Chat está muito produtivo hoje',
+            'Adorei o tema de hoje',
+            'Quando será a próxima live?',
+            'Poderia falar mais sobre isso?',
+            'Alguém mais está estudando isso?',
+            'Muito bom conteúdo!',
+            'Isso me ajudou muito',
+            'Quero implementar isso no meu projeto',
+            'Alguém tem experiência com isso?',
+            'Isso é muito importante saber',
+            'Vou compartilhar com meus amigos',
+            'Melhor podcast de tecnologia!',
+            'Fala sobre o que você está estudando!',
+        ];
+
+        const usuarios = [
+            { nome: 'DevPython', cor: '#9147ff', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevPython' },
+            { nome: 'CodeMaster', cor: '#00d9ff', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CodeMaster' },
+            { nome: 'TechLearner', cor: '#ff6b6b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TechLearner' },
+            { nome: 'FullStackBR', cor: '#51cf66', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=FullStackBR' },
+            { nome: 'ReactDev', cor: '#ffd43b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=ReactDev' },
+            { nome: 'NodeJS_Pro', cor: '#ff8787', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=NodeJS_Pro' },
+            { nome: 'TechPodcast', cor: '#74c0fc', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TechPodcast' },
+            { nome: 'DevOpsGuy', cor: '#ff922b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevOpsGuy' },
+            { nome: 'CodeNewbie', cor: '#da77f2', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CodeNewbie' },
+            { nome: 'TechEnthusiast', cor: '#20c997', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TechEnthusiast' },
+            { nome: 'JavaScriptBR', cor: '#f06595', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=JavaScriptBR' },
+            { nome: 'DevCareer', cor: '#4dabf7', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevCareer' },
+            { nome: 'ThomasThurbando', cor: '#4dabf7', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevCareer' }
+        ];
+
+        const gerarMensagem = () => {
+            const tipo = Math.random();
+            let texto = '';
+
+            if (customMessagesList.length > 0 && Math.random() < 0.3) {
+                texto = customMessagesList[Math.floor(Math.random() * customMessagesList.length)];
+            } else if (tipo < 0.15) {
+                texto = saudacoes[Math.floor(Math.random() * saudacoes.length)];
+            } else if (tipo < 0.25) {
+                texto = memes[Math.floor(Math.random() * memes.length)];
+            } else if (tipo < 0.55) {
+                texto = perguntasTecnologia[Math.floor(Math.random() * perguntasTecnologia.length)];
+            } else if (tipo < 0.75) {
+                texto = comentariosTecnologia[Math.floor(Math.random() * comentariosTecnologia.length)];
+            } else if (tipo < 0.85) {
+                const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+                const pergunta = perguntasTecnologia[Math.floor(Math.random() * perguntasTecnologia.length)];
+                texto = `${emoji} ${pergunta}`;
+            } else if (tipo < 0.95) {
+                const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+                const comentario = comentariosTecnologia[Math.floor(Math.random() * comentariosTecnologia.length)];
+                texto = `${emoji} ${comentario}`;
+            } else {
+                const emoji1 = emojis[Math.floor(Math.random() * emojis.length)];
+                const emoji2 = emojis[Math.floor(Math.random() * emojis.length)];
+                const meme = memes[Math.floor(Math.random() * memes.length)];
+                texto = `${emoji1} ${meme} ${emoji2}`;
+            }
+
+            return texto;
+        };
+
+        const criarMensagem = (usuario, texto) => {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+
+            const avatar = document.createElement('img');
+            avatar.className = 'avatar';
+            avatar.src = usuario.avatar;
+            avatar.alt = usuario.nome;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+
+            const usernameSpan = document.createElement('span');
+            usernameSpan.className = 'username';
+            usernameSpan.style.color = usuario.cor;
+            usernameSpan.textContent = usuario.nome;
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'message-text';
+            textSpan.textContent = texto;
+
+            contentDiv.appendChild(usernameSpan);
+            contentDiv.appendChild(textSpan);
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+
+            return messageDiv;
+        };
+
+        const adicionarMensagem = () => {
+            if (isPaused) return;
+
+            const usuario = usuarios[Math.floor(Math.random() * usuarios.length)];
+            const texto = gerarMensagem();
+            const mensagem = criarMensagem(usuario, texto);
+
+            chatContainer.appendChild(mensagem);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            if (chatContainer.children.length > 100) {
+                chatContainer.removeChild(chatContainer.firstChild);
+            }
+        };
+
+        const iniciarChat = () => {
+            const velocidade = parseInt(speedSlider.value);
+            if (messageInterval) {
+                clearInterval(messageInterval);
+            }
+            messageInterval = setInterval(adicionarMensagem, velocidade);
+        };
+
+        speedSlider.addEventListener('input', (e) => {
+            const valor = parseInt(e.target.value);
+            speedValue.textContent = (valor / 1000).toFixed(1) + 's';
+            if (!isPaused) {
+                iniciarChat();
+            }
+        });
+
+        toggleBtn.addEventListener('click', () => {
+            isPaused = !isPaused;
+            if (isPaused) {
+                clearInterval(messageInterval);
+                toggleBtn.textContent = 'Continuar';
+                toggleBtn.classList.add('pause');
+            } else {
+                iniciarChat();
+                toggleBtn.textContent = 'Pausar';
+                toggleBtn.classList.remove('pause');
+            }
+        });
+
+        saveCustomBtn.addEventListener('click', () => {
+            const texto = customMessagesTextarea.value.trim();
+            if (texto) {
+                customMessagesList = texto.split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0);
+                alert(`Salvou ${customMessagesList.length} mensagem(ns) personalizada(s)!`);
+            }
+        });
+
+        iniciarChat();
+    </script>
+</body>
+</html>
