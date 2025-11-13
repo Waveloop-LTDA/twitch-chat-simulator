@@ -169,34 +169,6 @@
         .controls button.pause:hover {
             background: #c41613;
         }
-
-        .custom-messages {
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px solid #2d2d35;
-        }
-
-        .custom-messages textarea {
-            width: 100%;
-            background: #0e0e10;
-            border: 1px solid #2d2d35;
-            color: #efeff1;
-            padding: 8px;
-            border-radius: 4px;
-            font-family: inherit;
-            font-size: 14px;
-            resize: vertical;
-            min-height: 60px;
-        }
-
-        .custom-messages button {
-            margin-top: 8px;
-            background: #239b56;
-        }
-
-        .custom-messages button:hover {
-            background: #1e8449;
-        }
     </style>
 </head>
 <body>
@@ -214,11 +186,6 @@
             <span id="speedValue">5.0s</span>
             <button id="toggleBtn">Pausar</button>
         </div>
-        <div class="custom-messages">
-            <label>Mensagens Personalizadas (uma por linha):</label>
-            <textarea id="customMessages" placeholder="Digite suas mensagens personalizadas aqui, uma por linha..."></textarea>
-            <button id="saveCustomBtn">Salvar Mensagens</button>
-        </div>
     </div>
 
     <script>
@@ -226,17 +193,22 @@
         const speedSlider = document.getElementById('speedSlider');
         const speedValue = document.getElementById('speedValue');
         const toggleBtn = document.getElementById('toggleBtn');
-        const customMessagesTextarea = document.getElementById('customMessages');
-        const saveCustomBtn = document.getElementById('saveCustomBtn');
 
         let isPaused = false;
         let messageInterval = null;
-        let customMessagesList = [];
+        let customMessagesList = [
+            'os mais lindos do chat',
+            'oq vcs acham do home office?',
+            'como a IA muda a forma de medir a produtividade?',
+            'o que vcs acham sobre a IA?',
+            'A tecnoligia nos ajuda ou atrapalha?'
+        ];
 
         const emojis = ['😀', '😂', '😍', '🤔', '🔥', '💯', '👏', '🎉', '🚀', '💪', '❤️', '👍', '😎', '🤣', '😱', '😴', '🤯', '🥳', '😤', '🙌'];
 
         const memes = [
             'POGGERS',
+            'NOGGERS',
             'KEKW',
             'LULW',
             'OMEGALUL',
@@ -245,7 +217,6 @@
             'POG',
             'EZ',
             'GG',
-            'WP',
             'NOOB',
             'PRO',
             'OP',
@@ -257,8 +228,6 @@
             'Oi pessoal!',
             'E aí galera!',
             'Fala aí!',
-            'Boa noite!',
-            'Boa tarde!',
             'Bom dia!',
             'Salve!',
             'Eae!',
@@ -297,6 +266,7 @@
             'Isso é muito útil, obrigado!',
             'Vou pesquisar mais sobre isso',
             'Excelente explicação!',
+            'Vanina eu sou seu maior fã!',
             'Isso resolveu minha dúvida',
             'Chat está muito produtivo hoje',
             'Adorei o tema de hoje',
@@ -314,28 +284,30 @@
         ];
 
         const usuarios = [
-            { nome: 'DevPython', cor: '#9147ff', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevPython' },
-            { nome: 'CodeMaster', cor: '#00d9ff', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CodeMaster' },
-            { nome: 'TechLearner', cor: '#ff6b6b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TechLearner' },
-            { nome: 'FullStackBR', cor: '#51cf66', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=FullStackBR' },
-            { nome: 'ReactDev', cor: '#ffd43b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=ReactDev' },
+            { nome: 'Jh Al mssoah', cor: '#9147ff', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevPython' },
+            { nome: 'lazaro_barbosa', cor: '#00d9ff', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CodeMaster' },
+            { nome: 'lazaro_foragido', cor: '#ff6b6b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TechLearner' },
+            { nome: 'billGates', cor: '#51cf66', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=FullStackBR' },
+            { nome: 'Mlk_do_gueto', cor: '#ffd43b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=ReactDev' },
             { nome: 'NodeJS_Pro', cor: '#ff8787', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=NodeJS_Pro' },
-            { nome: 'TechPodcast', cor: '#74c0fc', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TechPodcast' },
-            { nome: 'DevOpsGuy', cor: '#ff922b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevOpsGuy' },
-            { nome: 'CodeNewbie', cor: '#da77f2', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CodeNewbie' },
-            { nome: 'TechEnthusiast', cor: '#20c997', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TechEnthusiast' },
-            { nome: 'JavaScriptBR', cor: '#f06595', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=JavaScriptBR' },
-            { nome: 'DevCareer', cor: '#4dabf7', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevCareer' },
-            { nome: 'ThomasThurbando', cor: '#4dabf7', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevCareer' }
+            { nome: 'Vanino', cor: '#9147ff', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=NodeJS_Pro' },
+            { nome: 'Sobrina', cor: '#ffd43b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=NodeJS_Pro' },
+            { nome: 'menor_sonhador', cor: '#74c0fc', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevOpsGuy' },
+            { nome: 'meno_rlk', cor: '#ff922b', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevOpsGuy' },
+            { nome: 'lingisa_seca', cor: '#da77f2', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CodeNewbie' },
+            { nome: '157_d3_ppk', cor: '#20c997', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TechEnthusiast' },
+            { nome: 'jalih_habei', cor: '#f06595', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=JavaScriptBR' },
+            { nome: 'takamashi_the_best', cor: '#4dabf7', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevCareer' },
+            { nome: 'takaoku_navarah', cor: '#20c997', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevCareer' },''
         ];
 
         const gerarMensagem = () => {
             const tipo = Math.random();
             let texto = '';
 
-            if (customMessagesList.length > 0 && Math.random() < 0.3) {
+            if (customMessagesList.length > 0 && Math.random() < 0.1) {
                 texto = customMessagesList[Math.floor(Math.random() * customMessagesList.length)];
-            } else if (tipo < 0.15) {
+            } else if (tipo < 0.5) {
                 texto = saudacoes[Math.floor(Math.random() * saudacoes.length)];
             } else if (tipo < 0.25) {
                 texto = memes[Math.floor(Math.random() * memes.length)];
@@ -431,16 +403,6 @@
                 iniciarChat();
                 toggleBtn.textContent = 'Pausar';
                 toggleBtn.classList.remove('pause');
-            }
-        });
-
-        saveCustomBtn.addEventListener('click', () => {
-            const texto = customMessagesTextarea.value.trim();
-            if (texto) {
-                customMessagesList = texto.split('\n')
-                    .map(line => line.trim())
-                    .filter(line => line.length > 0);
-                alert(`Salvou ${customMessagesList.length} mensagem(ns) personalizada(s)!`);
             }
         });
 
